@@ -1,0 +1,10 @@
+.env*
+!.env.example
+.git
+.local
+.venv
+__pycache__
+tests
+evidence
+dist
+*.zip

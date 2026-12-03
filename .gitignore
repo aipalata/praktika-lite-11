@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.vercel/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+dist/
+.local/
+*.zip
