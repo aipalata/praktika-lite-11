@@ -47,9 +47,12 @@ def public_payload(canonical):
     if canonical not in PUBLIC_QUESTIONS:
         raise ValueError("Unrecognised public intent")
     document = (ROOT / PUBLIC_SOURCE).read_text(encoding="utf-8")
-    return {"model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"), "store": False, "max_output_tokens": 650,
+    payload = {"model": os.getenv("OPENAI_MODEL", "gpt-6-luna"), "store": False, "max_output_tokens": 650,
             "instructions": "Ты консультант вымышленного учебного центра «Практика». Отвечай кратко по-русски, только по открытому источнику. Не выдумывай личные условия. Используй обычный текст без Markdown-разметки.",
             "input": "Открытый источник:\n" + document + "\nОбщий вопрос:\n" + canonical}
+    if payload["model"].startswith("gpt-6"):
+        payload["reasoning"] = {"effort": "none"}
+    return payload
 
 
 class PublicAPIError(Exception):
@@ -87,6 +90,14 @@ def process(body, state, gpt=ask_gpt, stub=qwen_stub):
     state = dict(state)
     action = body.get("action", "message")
     base = {"stub_calls": state.get("count", 0), "external_called": False, "private_document_read": False}
+    if action == "preview_contract":
+        # A separate, explicit consent to display the fictional source to the user.
+        # Never calls a model or consumes/creates pending chat consent.
+        if body.get("consent") is not True:
+            return {**base, "status": "declined", "answer": "Просмотр отменён. Документ не прочитан."}, state
+        document = (ROOT / PRIVATE_SOURCE).read_text(encoding="utf-8")
+        return {**base, "status": "preview", "source": PRIVATE_SOURCE,
+                "document": document, "private_document_read": True}, state
     if action == "reset":
         return {**base, "stub_calls": 0, "status": "reset"}, {"count": 0, "gpt_calls": 0}
     if action == "consent":

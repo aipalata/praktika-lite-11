@@ -65,7 +65,7 @@ class handler(BaseHTTPRequestHandler):
         if path in ("/api", "/api/", "/api/index", "/api/index.py"):
             state = read_state(self.headers.get("Cookie", ""))
             self.json_response({"status": "ok", "gpt_configured": bool(os.getenv("OPENAI_API_KEY")), "stub_calls": state.get("count", 0),
-                                "pending": bool(state.get("pending")), "model": os.getenv("OPENAI_MODEL", "gpt-4.1-mini")})
+                                "pending": bool(state.get("pending")), "model": os.getenv("OPENAI_MODEL", "gpt-6-luna")})
             return
         # Local static serving: only explicit public files, never project root.
         target = (ROOT / "public" / ("index.html" if path == "/" else path.lstrip("/"))).resolve()

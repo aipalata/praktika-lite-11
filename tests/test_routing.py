@@ -96,6 +96,28 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(result['status'], 'error')
         self.assertFalse(result['external_called'])
 
+    def test_contract_preview_requires_explicit_consent(self):
+        for value in [False, 'true', 1, None]:
+            with patch.object(Path, 'read_text', autospec=True) as reader:
+                result, state = process({'action':'preview_contract','consent':value}, {'count':3}, self.gpt, self.stub)
+                self.assertEqual(result['status'], 'declined')
+                self.assertEqual(result['stub_calls'], 3)
+                reader.assert_not_called()
+        self.gpt.assert_not_called(); self.stub.assert_not_called()
+
+    def test_preview_reads_contract_without_models_or_chat_consent(self):
+        _, state = self.run_message('мой договор', {'count':3})
+        original_pending = state['pending']
+        with patch.object(Path, 'read_text', autospec=True, return_value='FICTIONAL CONTRACT') as reader:
+            result, state = process({'action':'preview_contract','consent':True}, state, self.gpt, self.stub)
+            self.assertEqual(result['document'], 'FICTIONAL CONTRACT')
+            self.assertEqual(reader.call_args.args[0].name, 'private_contract.md')
+            self.assertEqual(result['stub_calls'], 3)
+            self.assertEqual(state['pending'], original_pending)
+            self.assertTrue(result['private_document_read'])
+            self.assertFalse(result['external_called'])
+        self.gpt.assert_not_called(); self.stub.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
